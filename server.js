@@ -2,6 +2,13 @@ const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 const fs = require('fs');
+const { createHash, timingSafeEqual } = require('crypto');
+// Constant-time string compare: hash both sides so lengths match, then timingSafeEqual.
+const safeEqual = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
+};
+
 const path = require('path');
 require('dotenv').config();
 const sessionManager = require('./sessionManager');
@@ -149,7 +156,7 @@ function generateDynamicQRIS(staticTemplate, amount) {
 // Middleware Proteksi API Key
 const apiKeyAuth = (req, res, next) => {
     const apiKey = req.headers['x-api-key'] || req.query.api_key || req.query.apikey;
-    if (!apiKey || apiKey !== process.env.API_KEY) {
+    if (!apiKey || !safeEqual(apiKey, process.env.API_KEY)) {
         return res.status(401).json({ success: false, message: 'Autentikasi Gagal: API Key tidak valid' });
     }
     next();
